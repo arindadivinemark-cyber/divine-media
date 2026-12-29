@@ -1,0 +1,51 @@
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LINKER</title><meta name="theme-color" content="#0a8a3a"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-512.png"><style>
+body{font-family:Arial;background:#0a8a3a;color:#fff;margin:0;padding:20px;text-align:center}
+.logo{width:90px;height:90px;background:blue;border-radius:22px;margin:auto;font-size:60px;color:red;font-weight:bold;line-height:90px}
+input,textarea{width:92%;padding:14px;border:0;border-radius:12px;margin:8px 0;font-size:16px}
+button{width:95%;padding:14px;border:0;border-radius:12px;margin:6px 0;font-size:16px;font-weight:bold}
+.choice{background:#fff;color:#08702f}.send{background:red;color:#fff}.back{background:#222;color:#fff;width:auto;padding:10px 16px}
+#chat{display:none;text-align:left;background:#fff;color:#222;border-radius:14px;padding:12px;min-height:200px;margin:10px 0}
+.msg{background:#dcf8c6;padding:9px;border-radius:10px;margin:6px 0;max-width:80%}
+.me{margin-left:auto;background:#cfe8ff}
+.dp{width:110px;height:110px;border-radius:50%;object-fit:cover;background:#fff;border:4px solid #fff}
+.smalldp{width:55px;height:55px;border-radius:50%;object-fit:cover;background:#ddd;vertical-align:middle}
+</style></head><body>
+<div class="logo">M</div><h1>LINKER</h1><p>Welcome to LINKER!</p>
+<div id="step1">
+<img id="myDp" class="dp" src="icon-512.png"><br>
+<label style="display:block;background:#fff;color:#08702f;padding:14px;border-radius:12px;margin:10px auto;width:88%;font-weight:bold">📷 Choose Your DP Photo<input id="dpInput" type="file" accept="image/*" style="display:none"></label>
+<input id="myNum" type="tel" placeholder="Your telephone number">
+<h3>Choose type of friend</h3>
+<button class="choice" onclick="choose('True Friends')">True Friends</button>
+<button class="choice" onclick="choose('Short-term Friends')">Short-term Friends</button></div>
+<div id="step2" style="display:none"><h3 id="type"></h3>
+<input id="num" type="tel" placeholder="Friend's telephone number">
+<button class="choice" onclick="openChat()">Continue</button>
+<button class="back" onclick="goBack()">← Back</button></div>
+<div id="chatBox" style="display:none">
+<div style="text-align:left"><button class="back" onclick="goBack()">← Back</button></div>
+<h3><img id="friendDp" class="smalldp" src="icon-512.png"> <span id="who"></span></h3><div id="chat"></div>
+<textarea id="text" placeholder="Type a message..."></textarea>
+<button class="send" id="sendBtn">SEND</button></div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getFirestore,collection,addDoc,query,orderBy,onSnapshot,serverTimestamp,doc,setDoc,getDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyBmUmB86DzM2o_jBFeMSs_w2VHZOIKZh7g",authDomain:"linker-3c95c.firebaseapp.com",projectId:"linker-3c95c",storageBucket:"linker-3c95c.firebasestorage.app",messagingSenderId:"618268727968",appId:"1:618268727968:web:83114e36d8a083ff9487c5"});
+const db=getFirestore(app);let me='',friend='',room='',dpData='';
+http://dpInput.onchange=e=>{let f=e.target.files[0];if(!f)return;let img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=c.height=300;let x=c.getContext('2d');let s=Math.min(img.width,img.height);x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,300,300);dpData=c.toDataURL('image/jpeg',0.8);myDp.src=dpData};img.src=URL.createObjectURL(f)};
+http://window.goBack=()=>{chatBox.style.display='none';step2.style.display='none';step1.style.display='block'};
+http://window.choose=async t=>{me=myNum.value.replace(/\D/g,'');if(me.length<9)return alert('Enter your number first');
+try{let old=await getDoc(doc(db,'users',me));if(!dpData&&old.exists()&&old.data().dp){dpData=old.data().dp;myDp.src=dpData}
+await setDoc(doc(db,'users',me),{number:me,dp:dpData||'',type:t},{merge:true})}catch(e){alert('DP save failed: '+e.message)}
+http://step1.style.display='none';step2.style.display='block';type.innerText=t};
+http://window.openChat=async()=>{friend=num.value.replace(/\D/g,'');if(friend.length<9)return alert('Enter friend number');
+room=[me,friend].sort().join('_');step2.style.display='none';chatBox.style.display='block';chat.style.display='block';
+http://who.innerText='Chatting with '+friend;friendDp.src='icon-512.png';
+try{let f=await getDoc(doc(db,'users',friend));if(f.exists()&&f.data().dp)friendDp.src=f.data().dp}catch(e){}
+onSnapshot(query(collection(db,'rooms',room,'messages'),orderBy('time')),s=>{chat.innerHTML='';
+http://s.forEach(d=>{let m=d.data(),div=document.createElement('div');div.className='msg'+(m.from==me?' me':'');
+http://div.textContent=m.text;chat.appendChild(div)});window.scrollTo(0,document.body.scrollHeight)})};
+http://sendBtn.onclick=async()=>{if(!text.value.trim())return;
+await addDoc(collection(db,'rooms',room,'messages'),{from:me,to:friend,text:text.value,time:serverTimestamp()});text.value=''};
+</script></body></html>

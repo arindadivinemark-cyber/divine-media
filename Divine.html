@@ -1,0 +1,89 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DIVINE MEDIA</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#071b33"><style>
+*{box-sizing:border-box}body{font-family:Arial;background:linear-gradient(#071b33,#0a8a3a);color:#fff;margin:0;padding:18px;text-align:center;min-height:100vh}
+h1{margin:5px}.gold{color:#ffd700}video{width:100%;max-height:300px;background:#000;border-radius:16px}
+input{width:100%;padding:13px;border:0;border-radius:12px;margin:7px 0;font-size:16px}
+button{padding:12px;border:0;border-radius:12px;margin:4px;font-size:15px;font-weight:bold;background:#fff;color:#071b33}
+.play{background:red;color:#fff;width:95px}.add{background:#ffd700;width:100%;padding:16px}.on{background:#00e676!important}
+#list{text-align:left;background:#fff;color:#222;border-radius:14px;padding:10px;max-height:240px;overflow:auto}
+.item{padding:12px;border-bottom:1px solid #ddd;word-break:break-all}.active{background:#dcf8c6;font-weight:bold}
+#mark{background:#111;border:2px solid #ffd700;border-radius:14px;padding:12px;margin-top:14px;text-align:left}
+</style></head><body>
+<div style="font-size:55px">🏔️🎵</div><h1>DIVINE <span class="gold">MEDIA</span></h1>
+<p id="now">No song or video selected</p>
+<video id="player" controls playsinline></video>
+<button class="add" onclick="document.getElementById('fileInput').click()">➕ Add Songs / Videos</button>
+<input id="fileInput" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.mp4,.mkv" multiple style="display:none" onchange="addFiles(this)">
+<input id="search" placeholder="Search your playlist..." oninput="show()">
+<div><button onclick="prev()">⏮ Back</button><button class="play" onclick="toggle()">▶ Play</button><button onclick="next()">Next ⏭</button></div>
+<div><button onclick="vol(-0.1)">🔉 Volume -</button><button onclick="vol(0.1)">🔊 Volume +</button><button onclick="boost()">🚀 BOOST</button></div>
+<div><button id="shuffleBtn" onclick="toggleShuffle()">🔀 Shuffle OFF</button><button id="repeatBtn" onclick="toggleRepeat()">🔁 Repeat OFF</button><button id="voiceBtn" onclick="toggleVoice()">🎤 MARK Voice OFF</button></div>
+<div>🌙 Sleep: <button onclick="sleepTimer(5)">5 min</button><button onclick="sleepTimer(15)">15 min</button><button onclick="sleepTimer(30)">30 min</button><button onclick="sleepTimer(0)">OFF</button></div>
+<div id="list">Your playlist is empty. Tap Add Songs / Videos.</div>
+<div id="mark"><b class="gold">🤖 MARK, your offline assistant</b>
+<p id="markMsg">Hello Captain. Type help, then tap Send to MARK.</p>
+<input id="cmd" placeholder="Tell MARK: shuffle, repeat, sleep 15, voice on...">
+<button onclick="askMark()" style="width:100%;background:#ffd700">Send to MARK</button></div>
+<script>
+var songs=[],i=-1,p=document.getElementById('player'),audioCtx,gain,boosted=false;
+var shuffle=false,repeatOne=false,voiceOn=false,sleepId=null;
+function mark(t){document.getElementById('markMsg').innerHTML=t;
+if(voiceOn&&window.speechSynthesis){speechSynthesis.cancel();
+var u=new SpeechSynthesisUtterance(t.replace(/<[^>]*>/g,''));u.lang='en-US';u.rate=0.95;speechSynthesis.speak(u)}}
+function addFiles(inp){var n=0;for(var k=0;k<inp.files.length;k++){var f=inp.files[k];
+songs.push({name:f.name,url:URL.createObjectURL(f),type:f.type});n++}
+document.getElementById('search').value='';show();mark('Added '+n+' file(s), Captain. Tap a name to play it.');inp.value=''}
+function show(){var q=document.getElementById('search').value.toLowerCase(),list=document.getElementById('list');
+list.innerHTML=songs.length?'':'Your playlist is empty. Tap Add Songs / Videos.';
+songs.forEach(function(s,n){if(s.name.toLowerCase().indexOf(q)<0)return;var d=document.createElement('div');
+d.className='item'+(n==i?' active':'');d.textContent=(s.type.indexOf('video')==0?'🎬 ':'🎵 ')+s.name;
+d.onclick=function(){play(n)};list.appendChild(d)})}
+function play(n){if(!songs.length)return mark('Add songs first, Captain.');
+i=(n+songs.length)%songs.length;p.src=songs[i].url;
+document.getElementById('now').textContent=songs[i].name;p.play();show()}
+function toggle(){if(i<0)return play(0);if(p.paused)p.play();else p.pause()}
+function next(){if(shuffle&&songs.length>1){var n;do{n=Math.floor(Math.random()*songs.length)}while(n==i);play(n)}else play(i+1)}
+function prev(){play(i-1)}
+p.onended=function(){if(repeatOne){p.currentTime=0;p.play()}else next()};
+function vol(x){p.volume=Math.max(0,Math.min(1,p.volume+x));mark('Volume: '+Math.round(p.volume*100)+'%')}
+function boost(){try{if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+gain=audioCtx.createGain();audioCtx.createMediaElementSource(p).connect(gain);gain.connect(audioCtx.destination)}
+boosted=!boosted;gain.gain.value=boosted?1.8:1;mark(boosted?'BOOST ON. Louder!':'BOOST OFF')}catch(e){mark('Boost failed: '+e.message)}}
+function toggleShuffle(){shuffle=!shuffle;var b=document.getElementById('shuffleBtn');
+b.textContent='🔀 Shuffle '+(shuffle?'ON':'OFF');b.className=shuffle?'on':'';mark('Shuffle '+(shuffle?'ON. Songs will play randomly.':'OFF.'))}
+function toggleRepeat(){repeatOne=!repeatOne;var b=document.getElementById('repeatBtn');
+b.textContent='🔁 Repeat '+(repeatOne?'ON':'OFF');b.className=repeatOne?'on':'';mark('Repeat '+(repeatOne?'ON. This song will play again and again.':'OFF.'))}
+function toggleVoice(){voiceOn=!voiceOn;var b=document.getElementById('voiceBtn');
+b.textContent='🎤 MARK Voice '+(voiceOn?'ON':'OFF');b.className=voiceOn?'on':'';
+mark(voiceOn?'Hello Captain, I am MARK. Now I can speak.':'My voice is OFF.')}
+function sleepTimer(min){if(sleepId)clearTimeout(sleepId);sleepId=null;
+if(!min)return mark('Sleep timer OFF.');
+sleepId=setTimeout(function(){p.pause();mark('Sleep time, Captain. Music stopped. Good night.')},min*60000);
+mark('Sleep timer set: music will stop in '+min+' minutes.')}
+function askMark(){var box=document.getElementById('cmd'),c=box.value.toLowerCase().trim();box.value='';
+if(c.indexOf('help')>=0)mark('Commands: play, pause, next, back, volume up, volume down, boost, shuffle, repeat, voice on, voice off, sleep 15.');
+else if(c.indexOf('sleep')>=0){var m=parseInt(c.replace(/[^0-9]/g,''));sleepTimer(m||15)}
+else if(c.indexOf('shuffle')>=0)toggleShuffle();
+else if(c.indexOf('repeat')>=0)toggleRepeat();
+else if(c.indexOf('voice off')>=0){if(voiceOn)toggleVoice();else mark('My voice is already OFF.')}
+else if(c.indexOf('voice')>=0){if(!voiceOn)toggleVoice();else mark('My voice is already ON, Captain.')}
+else if(c.indexOf('pause')>=0||c.indexOf('stop')>=0){p.pause();mark('Paused.')}
+else if(c.indexOf('next')>=0){next();mark('Next one, Captain.')}
+else if(c.indexOf('back')>=0||c.indexOf('previous')>=0){prev();mark('Going back.')}
+else if(c.indexOf('volume up')>=0||c.indexOf('louder')>=0)vol(0.2);
+else if(c.indexOf('volume down')>=0||c.indexOf('quieter')>=0)vol(-0.2);
+else if(c.indexOf('boost')>=0)boost();
+else if(c.indexOf('play')>=0){toggle();mark('Playing for you, Captain.')}
+else if(c.indexOf('hello')>=0||c=='hi')mark('Hello Captain! I am MARK. Type help.');
+else if(c.indexOf('thank')>=0)mark('You are welcome, Captain.');
+else mark('I did not understand. Type help, please.')}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('offline.js');
+let dbReq=indexedDB.open('divineDB',1);
+dbReq.onupgradeneeded=e=>e.target.result.createObjectStore('files',{autoIncrement:true});
+dbReq.onsuccess=e=>{let db=e.target.result;window._db=db;
+db.transaction('files').objectStore('files').getAll().onsuccess=ev=>{
+ev.target.result.forEach(f=>{if(!songs.find(s=>s.name==f.name))songs.push({name:f.name,type:f.type,url:URL.createObjectURL(f.blob)})});show()}};
+let oldAdd=addFiles;
+addFiles=function(inp){[...inp.files].forEach(f=>{
+if(window._db)_db.transaction('files','readwrite').objectStore('files').add({name:f.name,type:f.type,blob:f})});
+oldAdd(inp)};</script></body></html>
